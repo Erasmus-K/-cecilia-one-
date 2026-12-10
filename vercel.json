@@ -4,10 +4,6 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api/license/check",
-      "destination": "https://api.eranovatechnologies.com/api/license/check"
-    },
-    {
       "source": "/((?!assets/)(?!api/)(?!favicon\\.png)(?!apple-touch-icon\\.png).*)",
       "destination": "/index.html"
     }

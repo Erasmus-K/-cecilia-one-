@@ -1,14 +1,9 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig, loadEnv} from 'vite';
+import {defineConfig} from 'vite';
 
-export default defineConfig(({mode}) => {
-  const env = loadEnv(mode, process.cwd(), '');
-  const licenseApiOrigin =
-    env.VITE_LICENSE_API_URL?.replace(/\/+$/, '') ||
-    'https://api.eranovatechnologies.com';
-
+export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
@@ -18,12 +13,22 @@ export default defineConfig(({mode}) => {
     },
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Same-origin proxy avoids browser CORS against the HostPilot API.
       proxy: {
-        '/api/license': {
-          target: licenseApiOrigin,
+        '/api/auth': {
+          target: 'http://127.0.0.1:8787',
           changeOrigin: true,
-          secure: true,
+        },
+        '/api/admin': {
+          target: 'http://127.0.0.1:8787',
+          changeOrigin: true,
+        },
+        '/api/news': {
+          target: 'http://127.0.0.1:8787',
+          changeOrigin: true,
+        },
+        '/api/resources': {
+          target: 'http://127.0.0.1:8787',
+          changeOrigin: true,
         },
       },
     },

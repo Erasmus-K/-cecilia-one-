@@ -38,6 +38,9 @@ import {
   Linkedin
 } from 'lucide-react';
 import { submitStakeholderBriefing } from './lib/submitStakeholderBriefing';
+import { AdminApp } from './admin/AdminApp';
+import { fetchPublishedNews, fetchPublishedResources, type PublicNewsItem, type PublicResourceItem } from './lib/publicCms';
+import { NewsArticlePage, ResourceDetailPage } from './pages/PublicCmsPages';
 
 // --- Static knowledge index (curated topics; no external API) ---
 type KnowledgeEntry = { title: string; summary: string; tags: string[]; type: string };
@@ -2178,7 +2181,31 @@ const RESOURCE_DOCUMENTS = [
   },
 ] as const;
 
-const ResourcesPage = () => (
+const ResourcesPage = () => {
+  const [cmsDocs, setCmsDocs] = useState<PublicResourceItem[] | null>(null);
+
+  useEffect(() => {
+    fetchPublishedResources().then(setCmsDocs);
+  }, []);
+
+  const documents =
+    cmsDocs?.map((doc) => ({
+      title: doc.title,
+      date: doc.published_at
+        ? new Date(doc.published_at).toLocaleDateString(undefined, { dateStyle: 'medium' })
+        : doc.year?.toString() ?? '',
+      category: doc.category ?? 'Resource',
+      type: doc.file_type?.includes('pdf') ? 'PDF' : 'Document',
+      summary: doc.description ?? '',
+      file: doc.file_url ?? '',
+      slug: doc.slug,
+    })) ??
+    RESOURCE_DOCUMENTS.map((doc) => ({
+      ...doc,
+      slug: undefined as string | undefined,
+    }));
+
+  return (
   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pb-24 overflow-hidden">
     <section className="bg-water-dark py-40 text-center text-white relative overflow-hidden">
       <img src="/gallery/aerial-nile-wetland.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-25" aria-hidden />
@@ -2201,8 +2228,8 @@ const ResourcesPage = () => (
         </div>
       </FadeInSection>
       <div className="grid grid-cols-1 gap-6 mb-20">
-        {RESOURCE_DOCUMENTS.map((doc, i) => (
-          <FadeInSection key={doc.file} delay={i * 0.08}>
+        {documents.map((doc, i) => (
+          <FadeInSection key={doc.file + doc.title} delay={i * 0.08}>
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 p-10 bg-white border border-slate-100 rounded-[3rem] shadow-sm hover:border-nile-blue/30 hover:shadow-xl transition-all">
               <div className="space-y-4 max-w-3xl">
                 <div className="flex flex-wrap items-center gap-3">
@@ -2212,14 +2239,21 @@ const ResourcesPage = () => (
                 </div>
                 <h3 className="text-2xl font-display font-black text-slate-900 leading-tight">{doc.title}</h3>
                 <p className="text-slate-500 font-light leading-relaxed">{doc.summary}</p>
+                {'slug' in doc && doc.slug && (
+                  <Link to={`/resources/${doc.slug}`} className="text-nile-blue text-xs font-black uppercase tracking-widest">
+                    View details
+                  </Link>
+                )}
               </div>
-              <a
-                href={doc.file}
-                download
-                className="shrink-0 px-8 py-4 border-2 border-slate-100 rounded-2xl font-bold text-sm text-slate-600 hover:bg-slate-900 hover:text-white hover:border-slate-900 inline-flex items-center justify-center gap-3 transition-all"
-              >
-                Download PDF <Download size={20} className="text-nile-blue" />
-              </a>
+              {doc.file ? (
+                <a
+                  href={doc.file}
+                  download
+                  className="shrink-0 px-8 py-4 border-2 border-slate-100 rounded-2xl font-bold text-sm text-slate-600 hover:bg-slate-900 hover:text-white hover:border-slate-900 inline-flex items-center justify-center gap-3 transition-all"
+                >
+                  Download PDF <Download size={20} className="text-nile-blue" />
+                </a>
+              ) : null}
             </div>
           </FadeInSection>
         ))}
@@ -2262,9 +2296,63 @@ const ResourcesPage = () => (
       </FadeInSection>
     </div>
   </motion.div>
-);
+  );
+};
 
-const NewsPage = () => (
+const NewsPage = () => {
+  const [cmsNews, setCmsNews] = useState<PublicNewsItem[] | null>(null);
+
+  useEffect(() => {
+    fetchPublishedNews().then(setCmsNews);
+  }, []);
+
+  const pressItems = cmsNews
+    ? cmsNews
+        .filter((n) => n.document_url)
+        .map((item) => ({
+          title: item.title,
+          category: item.category ?? 'News',
+          date: item.published_at
+            ? new Date(item.published_at).toLocaleDateString(undefined, { dateStyle: 'medium' })
+            : '',
+          image: item.featured_image_url ?? '/gallery/aerial-river-basin.jpg',
+          summary: item.excerpt ?? '',
+          slug: item.slug,
+          file: item.document_url ?? undefined,
+        }))
+    : PRESS_RELEASES.map((item) => ({
+        title: item.title,
+        category: item.category,
+        date: item.date,
+        image: item.image,
+        summary: item.summary,
+        slug: undefined as string | undefined,
+        file: item.file,
+      }));
+
+  const mediaItems = cmsNews
+    ? cmsNews
+        .filter((n) => !n.document_url)
+        .map((item) => ({
+          title: item.title,
+          category: item.category ?? 'Media',
+          date: item.published_at
+            ? new Date(item.published_at).toLocaleDateString(undefined, { dateStyle: 'medium' })
+            : '',
+          image: item.featured_image_url ?? '/gallery/aerial-river-basin.jpg',
+          summary: item.excerpt ?? '',
+          slug: item.slug,
+        }))
+    : NEWS_UPDATES.map((item) => ({
+        title: item.title,
+        category: item.category,
+        date: item.date,
+        image: item.image,
+        summary: item.summary,
+        slug: undefined as string | undefined,
+      }));
+
+  return (
   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }} className="pb-24 overflow-hidden">
     <section className="bg-nile-blue py-40 text-center text-white relative overflow-hidden">
       <div className="absolute inset-0 opacity-15">
@@ -2289,7 +2377,7 @@ const NewsPage = () => (
         </div>
       </FadeInSection>
       <div className="space-y-8 mb-20">
-        {NEWS_UPDATES.map((item, i) => (
+        {mediaItems.map((item, i) => (
           <FadeInSection key={item.title} delay={i * 0.08}>
             <article className="bg-white rounded-[3rem] border border-slate-100 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 hover:shadow-xl transition-shadow">
               <div className="lg:col-span-4 h-56 lg:h-auto">
@@ -2301,7 +2389,12 @@ const NewsPage = () => (
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{item.date}</span>
                 </div>
                 <h2 className="text-2xl md:text-3xl font-display font-black text-slate-900 mb-4 leading-tight">{item.title}</h2>
-                <p className="text-slate-500 font-light leading-relaxed">{item.summary}</p>
+                <p className="text-slate-500 font-light leading-relaxed mb-4">{item.summary}</p>
+                {item.slug && (
+                  <Link to={`/news/${item.slug}`} className="text-nile-blue text-xs font-black uppercase tracking-widest">
+                    Read article
+                  </Link>
+                )}
               </div>
             </article>
           </FadeInSection>
@@ -2315,8 +2408,8 @@ const NewsPage = () => (
         </div>
       </FadeInSection>
       <div className="space-y-8">
-        {PRESS_RELEASES.map((item, i) => (
-          <FadeInSection key={item.file} delay={i * 0.08}>
+        {pressItems.map((item, i) => (
+          <FadeInSection key={item.title + (item.file ?? item.slug ?? '')} delay={i * 0.08}>
             <article className="bg-white rounded-[3rem] border border-slate-100 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 hover:shadow-xl transition-shadow">
               <div className="lg:col-span-4 h-56 lg:h-auto">
                 <img src={item.image} alt={item.title} className="w-full h-full object-cover min-h-[220px]" />
@@ -2328,13 +2421,25 @@ const NewsPage = () => (
                 </div>
                 <h2 className="text-2xl md:text-3xl font-display font-black text-slate-900 mb-4 leading-tight">{item.title}</h2>
                 <p className="text-slate-500 font-light leading-relaxed mb-8">{item.summary}</p>
-                <a
-                  href={item.file}
-                  download
-                  className="inline-flex items-center gap-2 self-start px-6 py-3 border-2 border-slate-100 rounded-2xl text-nile-blue text-xs font-black uppercase tracking-widest hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all"
-                >
-                  Download PDF <Download size={16} />
-                </a>
+                <div className="flex flex-wrap gap-3">
+                  {item.slug && (
+                    <Link
+                      to={`/news/${item.slug}`}
+                      className="inline-flex items-center gap-2 px-6 py-3 border-2 border-slate-100 rounded-2xl text-nile-blue text-xs font-black uppercase tracking-widest hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all"
+                    >
+                      Read more <ArrowRight size={16} />
+                    </Link>
+                  )}
+                  {item.file && (
+                    <a
+                      href={item.file}
+                      download
+                      className="inline-flex items-center gap-2 px-6 py-3 border-2 border-slate-100 rounded-2xl text-nile-blue text-xs font-black uppercase tracking-widest hover:bg-slate-900 hover:text-white hover:border-slate-900 transition-all"
+                    >
+                      Download PDF <Download size={16} />
+                    </a>
+                  )}
+                </div>
               </div>
             </article>
           </FadeInSection>
@@ -2342,7 +2447,8 @@ const NewsPage = () => (
       </div>
     </div>
   </motion.div>
-);
+  );
+};
 
 const GALLERY_PHOTOS_PER_PAGE = 9;
 
@@ -2482,6 +2588,10 @@ const GalleryPage = () => {
 export function App() {
   const location = useLocation();
 
+  if (location.pathname.startsWith('/admin')) {
+    return <AdminApp />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col font-sans selection:bg-nile-blue/10 selection:text-nile-blue">
       <Navbar />
@@ -2495,7 +2605,9 @@ export function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/research" element={<ResearchPage />} />
           <Route path="/resources" element={<ResourcesPage />} />
+          <Route path="/resources/:slug" element={<ResourceDetailPage />} />
           <Route path="/news" element={<NewsPage />} />
+          <Route path="/news/:slug" element={<NewsArticlePage />} />
           <Route path="/gallery" element={<GalleryPage />} />
           <Route path="/partnerships" element={<PartnershipsPage />} />
           <Route path="/contact" element={<ContactPage />} />
